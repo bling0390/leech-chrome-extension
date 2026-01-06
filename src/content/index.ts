@@ -47,7 +47,7 @@ const ensureToastRoot = () => {
     'position: fixed',
     'z-index: 2147483647',
     'right: 16px',
-    'bottom: 16px',
+    'top: 16px',
     'max-width: 320px',
     'padding: 12px 14px',
     'border-radius: 10px',
@@ -74,7 +74,7 @@ const showToast = (message: string) => {
   setTimeout(() => {
     root.style.opacity = '0';
     root.style.transform = 'translateY(6px)';
-  }, 2200);
+  }, 1000);
 };
 
 chrome.runtime.onMessage.addListener((msg: ShowToastMessage) => {

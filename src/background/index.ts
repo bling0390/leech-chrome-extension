@@ -78,55 +78,13 @@ chrome.runtime.onMessage.addListener((msg: LinkContextMessage, sender) => {
   }
 });
 
-// Prefer system notification; fall back to in-page toast when unavailable.
+// Show toast in the page (top-right) for all notifications.
 const notifyOrToast = async (
   tabId: number | undefined,
   message: string,
   tabUrl?: string
 ) => {
-  const notificationId = `link-parse-${Date.now()}`;
-  return new Promise((resolve) => {
-    if (!chrome.notifications) {
-      sendToast(tabId, message, tabUrl).finally(resolve);
-      return;
-    }
-
-    chrome.notifications.getPermissionLevel((level) => {
-      if (chrome.runtime.lastError) {
-        log.warn(
-          'Notification permission check failed',
-          chrome.runtime.lastError
-        );
-        sendToast(tabId, message, tabUrl).finally(resolve);
-        return;
-      }
-
-      if (level !== 'granted') {
-        log.warn('Notification permission not granted', { level });
-        sendToast(tabId, message, tabUrl).finally(resolve);
-        return;
-      }
-
-      const iconUrl = chrome.runtime.getURL('assets/icon-128.png');
-      chrome.notifications.create(
-        notificationId,
-        {
-          type: 'basic',
-          iconUrl,
-          title: 'Link Parser',
-          message
-        },
-        () => {
-          if (chrome.runtime.lastError) {
-            log.warn('Notification failed', chrome.runtime.lastError);
-            sendToast(tabId, message, tabUrl).finally(resolve);
-            return;
-          }
-          resolve();
-        }
-      );
-    });
-  });
+  return sendToast(tabId, message, tabUrl);
 };
 
 // Ask content script to show a lightweight toast in the page.
