@@ -32,6 +32,37 @@ const normalizeError = (err: unknown) => {
   return 'Unknown error';
 };
 
+const pickString = (...values: unknown[]) => {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
+};
+
+const buildRealRequestBody = (payload: ParsePayload) => ({
+  link: payload.href || payload.linkText || payload.pageUrl || '',
+  target: CONFIG.API_TARGET,
+  path: CONFIG.API_PATH
+});
+
+const pickId = (data: unknown) => {
+  if (!data || typeof data !== 'object') return undefined;
+  const anyData = data as Record<string, unknown>;
+  const candidate =
+    anyData.id ??
+    (anyData.data as Record<string, unknown> | undefined)?.id ??
+    (anyData.result as Record<string, unknown> | undefined)?.id;
+  return typeof candidate === 'string' ? candidate : undefined;
+};
+
+const parseJsonSafe = async (res: Response) => {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+};
+
 // Parse link text via mock or real API with timeout and error handling.
 export const parseLink = async (
   payload: ParsePayload
@@ -45,26 +76,52 @@ export const parseLink = async (
   const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
 
   try {
+    const requestBody = buildRealRequestBody(payload);
+    log.debug('Calling real API', requestBody);
+
     const res = await fetch(CONFIG.API_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(requestBody),
       signal: controller.signal
     });
 
+    const cloned = res.clone();
+    const data = await parseJsonSafe(cloned);
+    const rawText = data ? null : await res.text().catch(() => null);
+
     if (!res.ok) {
-      return { ok: false, error: `HTTP ${res.status}` };
+      const error =
+        pickString(
+          data?.error,
+          data?.message,
+          data?.msg,
+          rawText || undefined
+        ) || `HTTP ${res.status}`;
+      return { ok: false, error };
     }
 
-    let data: ParseResponse | null = null;
-    try {
-      data = await res.json();
-    } catch {
+    if (!data) {
       return { ok: false, error: 'Invalid JSON response' };
     }
 
-    if (data && data.ok) return data;
-    return { ok: false, error: data?.error || 'Unknown server error' };
+    const summary =
+      pickString(
+        data.message,
+        data.msg,
+        data.result,
+        (data.data as { message?: string; msg?: string } | undefined)
+          ?.message,
+        (data.data as { message?: string; msg?: string } | undefined)?.msg
+      ) || '任务已提交';
+
+    return {
+      ok: true,
+      result: {
+        summary,
+        id: pickId(data)
+      }
+    };
   } catch (err) {
     return { ok: false, error: normalizeError(err) };
   } finally {
