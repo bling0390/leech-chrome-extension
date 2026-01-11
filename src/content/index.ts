@@ -74,7 +74,7 @@ const showToast = (message: string) => {
   setTimeout(() => {
     root.style.opacity = '0';
     root.style.transform = 'translateY(6px)';
-  }, 1000);
+  }, 3000);
 };
 
 chrome.runtime.onMessage.addListener((msg: ShowToastMessage) => {

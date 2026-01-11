@@ -44,37 +44,32 @@ npm run watch
 - 右键普通文本：不出现菜单
 - 右键链接：出现“解析该链接文本”
 - 点击后先提示“正在解析…”
-- 随机收到“解析成功/失败”提示（mock 模式）
+- 收到页面右上角提示，显示任务提交结果（状态与 taskId）
 
-## Mock / Real API
+## 实际 API
 
-在 `src/utils/config.ts` 切换：
-
-- `USE_MOCK: true` 使用 mock
-- `USE_MOCK: false` 使用真实接口 `API_ENDPOINT`
-
-请求格式：
+- 配置：`src/utils/config.ts`（`API_ENDPOINT`、`DEFAULT_PATH`、`DEFAULT_TOOL`、`API_KEY`、`REQUEST_TIMEOUT_MS`）
+- 请求体：
 
 ```json
 {
-  "linkText": "OpenAI",
-  "href": "https://openai.com",
-  "pageUrl": "https://example.com",
-  "timestamp": 1710000000000
+  "link": "https://example.com/file",
+  "path": "115",
+  "tool": "RCLONE"
 }
 ```
 
-成功响应：
+- 响应示例：
 
 ```json
-{ "ok": true, "result": { "summary": "xxx", "id": "abc123" } }
+{
+  "code": 0,
+  "message": "success",
+  "requestId": "uuid",
+  "data": { "taskId": "celery-task-id", "status": "QUEUED" }
+}
 ```
-
-失败响应：
-
-```json
-{ "ok": false, "error": "Invalid link text" }
-```
+- 扩展会自动附带 `X-REQUEST-ID`（32 位随机字符串），如配置了 `API_KEY` 会附带 `X-API-Key`。
 
 ## Lint / Format / Typecheck
 

@@ -56,10 +56,7 @@ chrome.contextMenus.onClicked.addListener(
 
     const result = await parseLink(payload);
     if (result.ok) {
-      const summary = result.result?.summary
-        ? `\n${result.result.summary}`
-        : '';
-      await notifyOrToast(tabId, `解析成功${summary}`, pageUrl);
+      await notifyOrToast(tabId, `链接解析已提交，任务id：${result.result?.id}`, pageUrl);
     } else {
       await notifyOrToast(
         tabId,
